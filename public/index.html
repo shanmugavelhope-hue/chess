@@ -1,0 +1,701 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Chess - A Multiplayer Game</title>
+
+    <!-- Chessboard.js and Chess.js CDNs -->
+    <link rel="stylesheet" href="libs/chessboard-1.0.0.min.css" />
+    <script src="libs/jquery.min.js"></script>
+    <script src="libs/chessboard-1.0.0.min.js"></script>
+    <script src="libs/chess.min.js"></script>
+
+    <style>
+      /* * This CSS is a combination of styles from the original project files.
+     * It provides a clean, dark-themed, and responsive layout.
+     */
+      :root {
+        --bg: #0f1216;
+        --card: #1a1f27;
+        --text: #e8edf3;
+        --muted: #9fb0c0;
+        --primary: #4da3ff;
+        --accent: #6ad1b8;
+        --board-light: #e8f0ff;
+        --board-dark: #2c4566;
+      }
+      * {
+        box-sizing: border-box;
+        font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+      }
+      a {
+        color: inherit;
+        text-decoration: none;
+      }
+      .topbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 12px 20px;
+        background: #12161c;
+        border-bottom: 1px solid #222a35;
+        position: sticky;
+        top: 0;
+        z-index: 5;
+      }
+      .brand {
+        font-weight: 700;
+        font-size: 20px;
+      }
+      .actions .btn {
+        margin-left: 8px;
+      }
+      .container {
+        max-width: 1000px;
+        margin: 30px auto;
+        padding: 0 16px;
+      }
+      .card {
+        background: var(--card);
+        border: 1px solid #243041;
+        border-radius: 16px;
+        padding: 20px;
+        margin-bottom: 20px;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+      }
+      .hero h1 {
+        margin-top: 0;
+        font-size: 36px;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+        gap: 12px;
+        margin-top: 16px;
+      }
+      .btn {
+        padding: 12px 16px;
+        border-radius: 12px;
+        border: 1px solid transparent;
+        background: var(--primary);
+        color: #081017;
+        font-weight: 600;
+        cursor: pointer;
+        display: inline-block;
+        text-align: center;
+      }
+      .btn.big {
+        font-size: 18px;
+        padding: 16px;
+      }
+      .btn.outline {
+        background: transparent;
+        color: var(--text);
+        border-color: #2f3a4a;
+      }
+      .btn.muted {
+        background: #2b3341;
+        color: #c5d2df;
+      }
+      .form-card {
+        max-width: 400px;
+        margin-left: auto;
+        margin-right: auto;
+      }
+      .form-card input,
+      .friend-room input {
+        width: 100%;
+        padding: 12px;
+        border-radius: 10px;
+        border: 1px solid #2f3a4a;
+        background: #0f131a;
+        color: var(--text);
+        margin-bottom: 10px;
+      }
+      .friend-room {
+        display: flex;
+        gap: 10px;
+        margin-top: 10px;
+      }
+      .friend-room input {
+        flex: 1;
+      }
+      .hint {
+        color: var(--muted);
+        font-size: 14px;
+        margin-top: 10px;
+      }
+      .board-wrap {
+        text-align: center;
+      }
+      #board {
+        width: 100%;
+        max-width: 520px;
+        margin: 20px auto;
+      }
+      .info-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 10px;
+      }
+      .player-tag {
+        font-weight: 600;
+        padding: 6px 12px;
+        background: #2b3341;
+        border-radius: 8px;
+      }
+      .status {
+        font-weight: 700;
+        color: var(--accent);
+      }
+      .controls {
+        display: flex;
+        justify-content: center;
+        gap: 10px;
+        margin-top: 20px;
+      }
+      /* Simple page management */
+      .page.hidden {
+        display: none;
+      }
+    </style>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="brand">♟️ MyChess</div>
+      <nav class="actions">
+        <a href="#" class="btn outline" onclick="showPage('home')">Home</a>
+        <a href="#" class="btn" onclick="showPage('login')" id="btnAuthPage"
+          >Log In</a
+        >
+      </nav>
+    </header>
+
+    <main class="container">
+      <!-- Home Page -->
+      <section class="page" id="page-home">
+        <div class="hero card">
+          <h1>Play Chess</h1>
+          <p>
+            Simple, fast, and free – play online, with a friend, or join
+            tournaments (coming soon).
+          </p>
+          <div class="grid">
+            <button id="btnOnline" class="btn big">⚡ Play Online</button>
+            <button id="btnFriend" class="btn big outline">
+              👥 Play a Friend
+            </button>
+            <button class="btn big muted" onclick="showPage('tournaments')">
+              🏆 Tournaments
+            </button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>Create a Friend Room</h2>
+          <div class="friend-room">
+            <input
+              id="roomIdInput"
+              type="text"
+              placeholder="Room Code (e.g., ABC123)"
+            />
+            <button id="joinRoomBtn" class="btn">Join</button>
+            <button id="createRoomBtn" class="btn outline">
+              Create New Room
+            </button>
+          </div>
+          <p class="hint">
+            Share the room code with your friend. Both open the same code to
+            play.
+          </p>
+        </div>
+      </section>
+
+      <!-- Play Page -->
+      <section class="page hidden" id="page-play">
+        <div class="board-wrap card">
+          <div class="info-row">
+            <div id="opponentName" class="player-tag">Opponent</div>
+            <div class="status" id="status">Waiting…</div>
+            <div id="youName" class="player-tag">You</div>
+          </div>
+          <div id="board"></div>
+          <div class="controls">
+            <button id="btnResign" class="btn outline">Resign</button>
+            <button id="btnNewGame" class="btn">New Game</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Login Page -->
+      <section class="page hidden" id="page-login">
+        <div class="card form-card">
+          <h2>Log In</h2>
+          <input id="loginUsername" placeholder="Username" />
+          <input id="loginPassword" type="password" placeholder="Password" />
+          <button id="loginBtn" class="btn">Log In</button>
+          <p class="hint">
+            Use this to unlock username in games. Not required to play.
+          </p>
+          <p class="hint">
+            Don't have an account?
+            <a href="#" onclick="showPage('signup')" class="btn outline"
+              >Sign Up</a
+            >
+          </p>
+        </div>
+      </section>
+
+      <!-- Signup Page -->
+      <section class="page hidden" id="page-signup">
+        <div class="card form-card">
+          <h2>Create Account</h2>
+          <input id="signupUsername" placeholder="Username" />
+          <input id="signupPassword" type="password" placeholder="Password" />
+          <button id="signupBtn" class="btn">Sign Up</button>
+          <p class="hint">
+            Already have an account?
+            <a href="#" onclick="showPage('login')" class="btn outline"
+              >Log In</a
+            >
+          </p>
+        </div>
+      </section>
+
+      <!-- Tournaments Page -->
+      <section class="page hidden" id="page-tournaments">
+        <div class="card">
+          <h2>🏆 Tournaments</h2>
+          <p>
+            This feature is a placeholder. For now, you can play online or with
+            a friend on the home page!
+          </p>
+        </div>
+      </section>
+    </main>
+
+    <script>
+      // In-memory state for the entire application.
+      const state = {
+        currentPage: "home",
+        username: localStorage.getItem("username") || null,
+        myColor: "w",
+        game: null,
+        board: null,
+        roomId: null,
+        isMyTurn: false,
+        users: [], // In-memory user database { username, password }
+        rooms: new Map(), // In-memory game rooms
+        waitingPlayer: null, // For online matchmaking
+      };
+
+      // Simple function to navigate between pages
+      function showPage(pageId) {
+        document
+          .querySelectorAll(".page")
+          .forEach((page) => page.classList.add("hidden"));
+        document.getElementById("page-" + pageId).classList.remove("hidden");
+        state.currentPage = pageId;
+        updateHeader();
+      }
+
+      // Updates the login/signup button text based on username
+      function updateHeader() {
+        const authBtn = document.getElementById("btnAuthPage");
+        if (state.username) {
+          authBtn.textContent = "Log Out";
+          authBtn.onclick = () => {
+            localStorage.removeItem("username");
+            state.username = null;
+            updateHeader();
+            showPage("home");
+          };
+        } else {
+          authBtn.textContent = "Log In";
+          authBtn.onclick = () => showPage("login");
+        }
+      }
+
+      // A simple, in-memory "server" to handle game events.
+      const server = {
+        // Mimics a WebSocket connection
+        emit: (event, data, callback) => {
+          // Handle all server-side logic here
+          switch (event) {
+            case "auth":
+              state.username =
+                data.username ||
+                `Guest-${Math.random().toString(36).slice(2, 6)}`;
+              break;
+            case "create_friend_room":
+              const roomId = Math.random()
+                .toString(36)
+                .slice(2, 8)
+                .toUpperCase();
+              state.rooms.set(roomId, {
+                chess: new Chess(),
+                white: null,
+                black: null,
+                createdAt: Date.now(),
+              });
+              callback && callback({ roomId });
+              break;
+            case "join_room":
+              const roomState = state.rooms.get(data.roomId);
+              if (!roomState) return callback({ error: "Room not found" });
+
+              let color = null;
+              if (!roomState.white) {
+                roomState.white = "player1"; // Use fixed IDs for client-side
+                color = "w";
+              } else if (!roomState.black) {
+                roomState.black = "player2";
+                color = "b";
+              } else return callback({ error: "Room full" });
+
+              state.myColor = color;
+              state.roomId = data.roomId;
+              state.game = new Chess(roomState.chess.fen());
+
+              // Mimic the "room:updated" event
+              client.handle("room:updated", {
+                players: {
+                  white: roomState.white
+                    ? { name: "Player 1", id: "player1" }
+                    : null,
+                  black: roomState.black
+                    ? { name: "Player 2", id: "player2" }
+                    : null,
+                },
+              });
+
+              // Mimic "started" event
+              if (roomState.white && roomState.black) {
+                client.handle("started", {
+                  fen: roomState.chess.fen(),
+                  turn: roomState.chess.turn(),
+                  roomId: state.roomId,
+                  color: state.myColor,
+                });
+              }
+
+              callback &&
+                callback({
+                  ok: true,
+                  color,
+                  fen: roomState.chess.fen(),
+                  roomId: state.roomId,
+                });
+              break;
+            case "queue_random":
+              if (state.waitingPlayer) {
+                const roomId = Math.random()
+                  .toString(36)
+                  .slice(2, 8)
+                  .toUpperCase();
+                const roomState = {
+                  chess: new Chess(),
+                  white: state.waitingPlayer.id,
+                  black: "player2",
+                };
+                state.rooms.set(roomId, roomState);
+                state.myColor = "b";
+                state.roomId = roomId;
+                state.game = new Chess(roomState.chess.fen());
+                state.waitingPlayer = null;
+
+                // Mimic "started" event for both players
+                client.handle("started", {
+                  fen: roomState.chess.fen(),
+                  turn: "w",
+                  roomId,
+                  color: "w",
+                });
+                client.handle("started", {
+                  fen: roomState.chess.fen(),
+                  turn: "b",
+                  roomId,
+                  color: "b",
+                });
+
+                callback && callback({ matched: true, roomId, color: "b" });
+              } else {
+                state.waitingPlayer = { id: "player1" };
+                state.myColor = "w";
+                callback && callback({ queued: true });
+              }
+              break;
+            case "move":
+              const moveState = state.rooms.get(data.roomId);
+              if (!moveState) return callback({ error: "Room not found" });
+              const move = moveState.chess.move({
+                from: data.from,
+                to: data.to,
+                promotion: data.promotion || "q",
+              });
+              if (!move) return callback({ error: "Illegal move" });
+
+              // Mimic "moved" event
+              client.handle("moved", {
+                from: data.from,
+                to: data.to,
+                fen: moveState.chess.fen(),
+                turn: moveState.chess.turn(),
+              });
+
+              if (moveState.chess.isGameOver()) {
+                let result = "draw";
+                if (moveState.chess.isCheckmate())
+                  result = moveState.chess.turn() === "w" ? "black" : "white";
+                client.handle("game_over", {
+                  result,
+                  fen: moveState.chess.fen(),
+                });
+              }
+              callback && callback({ ok: true });
+              break;
+            case "resign":
+              const resignState = state.rooms.get(data.roomId);
+              if (!resignState) return;
+              client.handle("game_over", { result: "opponent", resign: true });
+              break;
+          }
+        },
+        // Mimics listening for events from the server
+        on: (event, handler) => {
+          // No-op for this simple client-side server, but we'll use a `client.handle` later
+        },
+      };
+
+      // Client-side event handling for the "server"
+      const client = {
+        handlers: new Map(),
+        on: (event, handler) => {
+          client.handlers.set(event, handler);
+        },
+        handle: (event, data) => {
+          const handler = client.handlers.get(event);
+          handler && handler(data);
+        },
+      };
+
+      // --- Core Game Logic ---
+      function updateStatus() {
+        const statusEl = document.getElementById("status");
+        const game = state.game;
+        if (!game) return;
+
+        const fen = game.fen();
+        const turn = game.turn();
+        const isMyTurn = turn === state.myColor;
+        state.isMyTurn = isMyTurn;
+
+        let status = "";
+        if (game.isCheckmate()) {
+          status =
+            "Checkmate. " + (turn === "w" ? "Black" : "White") + " wins.";
+        } else if (game.isDraw()) {
+          status = "Draw.";
+        } else {
+          status = "Turn: " + (turn === "w" ? "White" : "Black");
+          if (game.inCheck()) {
+            status += " (Check)";
+          }
+        }
+        statusEl.innerText = status;
+      }
+
+      function onDragStart(source, piece) {
+        if (state.game.game_over()) return false;
+        if (!state.isMyTurn) return false;
+        if (
+          (state.game.turn() === "w" && piece.search(/^b/) !== -1) ||
+          (state.game.turn() === "b" && piece.search(/^w/) !== -1)
+        ) {
+          return false;
+        }
+        return true;
+      }
+
+      function onDrop(source, target) {
+        const promotion = "q"; // Default to Queen for simplicity
+        const move = { from: source, to: target, promotion };
+
+        // Send move to our in-memory server
+        server.emit("move", {
+          roomId: state.roomId,
+          from: source,
+          to: target,
+          promotion,
+        });
+
+        // Local update for immediate feedback, the server will confirm later
+        const tempMove = state.game.move(move);
+        if (tempMove) {
+          state.board.position(state.game.fen());
+          updateStatus();
+        } else {
+          return "snapback"; // Invalid move, snap back
+        }
+      }
+
+      function initBoard() {
+        const config = {
+          position: "start",
+          draggable: true,
+          onDragStart: onDragStart,
+          onDrop: onDrop,
+          orientation: state.myColor === "w" ? "white" : "black",
+          pieceTheme:
+            "https://chessboardjs.com/img/chesspieces/wikipedia/{piece}.png",
+        };
+        state.board = Chessboard("board", config);
+        updateStatus();
+      }
+
+      // --- UI and Event Listeners ---
+
+      document.addEventListener("DOMContentLoaded", () => {
+        // Set up page navigation and event listeners
+        showPage("home");
+        updateHeader();
+
+        // Home Page Buttons
+        document.getElementById("btnOnline").onclick = () => {
+          server.emit("queue_random", {}, (res) => {
+            if (res?.queued) {
+              document.getElementById("status").innerText =
+                "Finding opponent...";
+            }
+            if (res?.matched) {
+              showPage("play");
+            }
+          });
+        };
+
+        document.getElementById("btnFriend").onclick = () => {
+          document
+            .querySelector(".friend-room")
+            .scrollIntoView({ behavior: "smooth" });
+        };
+
+        document.getElementById("joinRoomBtn").onclick = () => {
+          const code = document
+            .getElementById("roomIdInput")
+            .value.trim()
+            .toUpperCase();
+          if (!code) {
+            alert("Enter a room code");
+            return;
+          }
+          server.emit("join_room", { roomId: code }, (res) => {
+            if (res?.error) {
+              alert(res.error);
+            } else {
+              showPage("play");
+            }
+          });
+        };
+
+        document.getElementById("createRoomBtn").onclick = () => {
+          server.emit("create_friend_room", {}, (res) => {
+            if (res?.roomId) {
+              document.getElementById("roomIdInput").value = res.roomId;
+              alert(`Room created! Share this code: ${res.roomId}`);
+            }
+          });
+        };
+
+        // Play Page Buttons
+        document.getElementById("btnResign").onclick = () => {
+          server.emit("resign", { roomId: state.roomId });
+        };
+
+        document.getElementById("btnNewGame").onclick = () => {
+          showPage("home");
+          location.reload(); // Quick refresh to reset state
+        };
+
+        // Login/Signup Buttons
+        document.getElementById("loginBtn").onclick = () => {
+          const username = document
+            .getElementById("loginUsername")
+            .value.trim();
+          const password = document.getElementById("loginPassword").value;
+          const user = state.users.find(
+            (u) => u.username === username && u.password === password
+          );
+          if (user) {
+            state.username = user.username;
+            localStorage.setItem("username", state.username);
+            alert("Logged in as " + state.username);
+            showPage("home");
+          } else {
+            alert("Invalid credentials.");
+          }
+        };
+
+        document.getElementById("signupBtn").onclick = () => {
+          const username = document
+            .getElementById("signupUsername")
+            .value.trim();
+          const password = document.getElementById("signupPassword").value;
+          if (!username || !password) return alert("Missing fields");
+          if (state.users.find((u) => u.username === username)) {
+            return alert("User already exists.");
+          }
+          state.users.push({ username, password });
+          state.username = username;
+          localStorage.setItem("username", state.username);
+          alert("Welcome " + state.username);
+          showPage("home");
+        };
+
+        // --- Client-side "Server" event listeners ---
+        client.on("started", (data) => {
+          state.myColor = data.color;
+          state.game = new Chess(data.fen);
+          state.roomId = data.roomId;
+          initBoard();
+          document.getElementById("youName").innerText =
+            (state.username || "You") +
+            ` (${state.myColor === "w" ? "White" : "Black"})`;
+          document.getElementById("opponentName").innerText = "Opponent";
+        });
+
+        client.on("moved", (data) => {
+          state.game.load(data.fen);
+          state.board.position(data.fen);
+          updateStatus();
+        });
+
+        client.on("game_over", (data) => {
+          let message = "Game Over. ";
+          if (data.resign) {
+            message += "Opponent resigned. You win!";
+          } else {
+            message += data.result + " wins!";
+          }
+          document.getElementById("status").innerText = message;
+          state.board.destroy(); // Disable further moves
+        });
+
+        client.on("opponent_left", () => {
+          document.getElementById("status").innerText =
+            "Opponent left the game.";
+          state.board.destroy();
+        });
+
+        // Initial authentication
+        server.emit("auth", { username: state.username });
+      });
+    </script>
+  </body>
+</html>
